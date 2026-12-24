@@ -62,8 +62,25 @@ lint/format: stylua/require
 	@stylua .
 .PHONY: lint/format
 
+## Lint YAML files
+lint/yaml:
+	@command -v yamllint > /dev/null 2>&1 || (echo "[ERROR] yamllint is not installed." && exit 1)
+	@echo "[INFO] Linting YAML files in '$(REPO_NAME)'."
+	@yamllint --strict .
+.PHONY: lint/yaml
+
+## Lint and audit GitHub Actions workflows
+lint/actions:
+	@command -v actionlint > /dev/null 2>&1 || (echo "[ERROR] actionlint is not installed." && exit 1)
+	@command -v zizmor > /dev/null 2>&1 || (echo "[ERROR] zizmor is not installed." && exit 1)
+	@echo "[INFO] Linting GitHub Actions workflows in '$(REPO_NAME)'."
+	@actionlint
+	@echo "[INFO] Auditing GitHub Actions workflows in '$(REPO_NAME)'."
+	@zizmor .
+.PHONY: lint/actions
+
 ## Run every linter
-lint: lint/selene lint/stylua
+lint: lint/selene lint/stylua lint/yaml lint/actions
 .PHONY: lint
 
 #-------------------------------------------------------------------------------
@@ -109,7 +126,7 @@ mason/list: nvim/require
 # validate
 #-------------------------------------------------------------------------------
 
-# Mirrors the 'load' job in .github/workflows/lint.yml: a config is only useful
+# Mirrors the 'load' job in .github/workflows/ci.yml: a config is only useful
 # if neovim can actually start with it. Note that neovim exits 0 even when the
 # config throws, so the exit status proves nothing -- a startup error only shows
 # up on stderr, which is what this checks. mason's abort notice is teardown

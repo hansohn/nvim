@@ -2,21 +2,51 @@
   <h1>nvim</h1>
   <p>Neovim configuration built on LazyVim for infrastructure and platform engineering</p>
   <p>
-    <!-- Build Status -->
-    <a href="https://github.com/hansohn/nvim/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/hansohn/nvim/lint.yml?style=for-the-badge"></a>
-    <!-- Github Tag -->
-    <a href="https://github.com/hansohn/nvim/tags/"><img src="https://img.shields.io/github/v/tag/hansohn/nvim?style=for-the-badge&sort=semver"></a>
+    <!-- CI -->
+    <a href="https://github.com/hansohn/nvim/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hansohn/nvim/ci.yml?branch=main&label=CI&style=for-the-badge"></a>
+    <!-- Tag -->
+    <a href="https://github.com/hansohn/nvim/tags"><img alt="Tag" src="https://img.shields.io/github/v/tag/hansohn/nvim?sort=semver&style=for-the-badge"></a>
     <!-- License -->
-    <a href="https://github.com/hansohn/nvim/blob/main/LICENSE.md"><img src="https://img.shields.io/github/license/hansohn/nvim.svg?style=for-the-badge"></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hansohn/nvim?style=for-the-badge"></a>
+  </p>
+  <p>
+    <a href="#quick-start">Quick Start</a> •
+    <a href="#usage">Usage</a> •
+    <a href="#development">Development</a> •
+    <a href="#contributing">Contributing</a>
   </p>
 </div>
 
-## Description
+## Overview
 
 A [LazyVim](https://github.com/LazyVim/LazyVim) configuration tuned for infrastructure work — Ansible, Terraform, Docker, Helm and Kubernetes manifests — alongside Go, Python and Lua. Plugin versions are pinned in `lazy-lock.json` so a fresh clone reproduces a known-good setup.
 
-What's Included
----------------
+## Highlights
+
+- **Infrastructure first** // Ansible, Terraform, Docker, Helm, YAML and Rego support out of the box
+- **Reproducible** // Plugins pinned in `lazy-lock.json`, so a fresh clone matches a known-good setup
+- **AI assistance** // Copilot, Copilot Chat and Claude Code via LazyVim extras
+- **Self-documenting Makefile** // `make help` lists plugin, mason, lint and validation targets
+- **CI** // stylua, selene, yamllint, actionlint, zizmor and a headless "does the config load" check
+
+## Prerequisites
+
+[Neovim](https://neovim.io) 0.11.2 or later — LazyVim's health check errors below that — plus `git`, `ripgrep`, `fd`, `fzf`, `curl` and `lazygit`, a C compiler for treesitter, and a [Nerd Font](https://www.nerdfonts.com) for icons. `make lint` also needs `selene`, `stylua`, `yamllint`, [`actionlint`](https://github.com/rhysd/actionlint) and [`zizmor`](https://docs.zizmor.sh/). On macOS all of these come from [hansohn/mac-setup](https://github.com/hansohn/mac-setup), which installs Neovim, the Lua toolchain and Hack Nerd Font. It does not install `actionlint` or `zizmor`; run `brew install actionlint zizmor`.
+
+## Quick Start
+
+```bash
+# back up any existing configuration
+mv ~/.config/nvim{,.bak}
+
+# clone the repo
+git clone https://github.com/hansohn/nvim.git ~/.config/nvim
+
+# start neovim; lazy.nvim bootstraps itself and installs plugins
+nvim
+```
+
+## Usage
 
 ### Language support
 
@@ -39,38 +69,30 @@ Copilot, Copilot Chat and Claude Code, via the `lazyvim.plugins.extras.ai.*` ext
 
 Local overrides live in [`lua/plugins/`](lua/plugins), one file per area — `colorscheme`, `editor`, `linting`, `lsp`, `treesitter`, `ui`, `util`. The files under [`lua/config/`](lua/config) are LazyVim's own entry points and are deliberately near-empty; `options.lua` carries the Python provider path and the `.j2` filetype mapping.
 
-Prerequisites
--------------
+| Path | Purpose |
+| ---- | ------- |
+| `lua/` | Neovim configuration and plugin overrides |
+| `lazy-lock.json`, `lazyvim.json` | Pinned plugin commits and enabled LazyVim extras |
+| `.github/` | Code owners, release-note categories |
+| `.github/workflows/` | `ci` lints and load-checks the config; `pr-title` checks Conventional Commit PR titles |
+| `Makefile`, `Makefile.helpers` | Project targets and the `help` target |
+| `selene.toml`, `vim.toml`, `stylua.toml` | Lua lint and format settings |
+| `renovate.json` | Dependency update config |
+| `.editorconfig`, `.gitattributes`, `.yamllint` | Editor, Git and YAML lint settings |
 
-[Neovim](https://neovim.io) 0.11.2 or later — LazyVim's health check errors below that — plus `git`, `ripgrep`, `fd`, `fzf`, `curl` and `lazygit`, a C compiler for treesitter, and a [Nerd Font](https://www.nerdfonts.com) for icons. On macOS all of these come from [hansohn/mac-setup](https://github.com/hansohn/mac-setup), which installs Neovim, the Lua toolchain and Hack Nerd Font.
-
-Installation
-------------
-
-```bash
-# back up any existing configuration
-$ mv ~/.config/nvim{,.bak}
-
-# clone the repo
-$ git clone https://github.com/hansohn/nvim.git ~/.config/nvim
-
-# start neovim; lazy.nvim bootstraps itself and installs plugins
-$ nvim
-```
-
-Maintenance
------------
+## Development
 
 The `Makefile` wraps the checks CI runs, plus the headless commands that are
 easy to get wrong:
 
 ```bash
-$ make validate       # everything CI runs: selene, stylua, and a clean load
-$ make lint/format    # reformat lua in place
-$ make lazy/sync      # update plugins and refresh the lockfile
-$ make lazy/lock      # re-pin every plugin to its current commit
-$ make mason/install  # install the tools listed in ensure_installed
-$ make clean          # delete plugin and tool state, for a fresh-clone test
+make help          # list targets
+make validate      # everything CI runs: selene, stylua, yamllint, actionlint, zizmor and a clean load
+make lint/format   # reformat lua in place
+make lazy/sync     # update plugins and refresh the lockfile
+make lazy/lock     # re-pin every plugin to its current commit
+make mason/install # install the tools listed in ensure_installed
+make clean         # delete plugin and tool state, for a fresh-clone test
 ```
 
 Running `make` on its own prints the full target list.
@@ -81,3 +103,25 @@ a bare `nvim --headless ... +qa` aborts downloads mid-flight, which is how a
 package like `delve` ends up half-installed. And `validate` checks stderr
 rather than the exit status, because Neovim exits `0` even when the config
 throws on startup.
+
+> [!TIP]
+> Add a `## Help text` comment above a target to list it in `make help`.
+
+## Security
+
+To report a vulnerability, see the [Security Policy](https://github.com/hansohn/.github/blob/HEAD/SECURITY.md).
+Do not open a public issue.
+
+## Contributing
+
+Contributions are welcome. See the [Contributing Guide](https://github.com/hansohn/.github/blob/HEAD/CONTRIBUTING.md)
+for the full workflow.
+
+- Report bugs via [Bug Reports](https://github.com/hansohn/nvim/issues/new?template=bug-report.yml)
+- Request features via [Feature Requests](https://github.com/hansohn/nvim/issues/new?template=feature-request.yml)
+- Ask for help via [Support Requests](https://github.com/hansohn/nvim/issues/new?template=support-request.yml)
+- Follow the [Code of Conduct](https://github.com/hansohn/.github/blob/HEAD/CODE_OF_CONDUCT.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
