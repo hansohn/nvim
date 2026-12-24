@@ -1,0 +1,131 @@
+---
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v?[0-9]+.[0-9]+.[0-9]+'
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs for the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=pypi depName=yamllint
+  YAMLLINT_VERSION: '1.38.0'
+  # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.*)$
+  ACTIONLINT_VERSION: '1.7.12'
+  # renovate: datasource=pypi depName=zizmor
+  ZIZMOR_VERSION: '1.31.1'
+  # renovate: datasource=github-releases depName=JohnnyMorganz/StyLua extractVersion=^v(?<version>.*)$
+  STYLUA_VERSION: '2.6.0'
+  # renovate: datasource=crate depName=selene
+  SELENE_VERSION: '0.33.0'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install linters
+        run: |
+          # The runner image ships its own yamllint, so install the pinned
+          # version into a separate pipx home and put it first on PATH.
+          bin_dir="${RUNNER_TEMP}/bin"
+          PIPX_HOME="${RUNNER_TEMP}/pipx" PIPX_BIN_DIR="${bin_dir}" \
+            pipx install "yamllint==${YAMLLINT_VERSION}"
+          PIPX_HOME="${RUNNER_TEMP}/pipx" PIPX_BIN_DIR="${bin_dir}" \
+            pipx install "zizmor==${ZIZMOR_VERSION}"
+          script_url="https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash"
+          bash <(curl -fsSL "${script_url}") "${ACTIONLINT_VERSION}" "${bin_dir}"
+          echo "${bin_dir}" >> "$GITHUB_PATH"
+
+      - name: Lint YAML and workflows
+        run: make lint/yaml lint/actions
+        env:
+          # zizmor runs its online audits (known-vulnerable-actions,
+          # impostor-commit) only when a token is set.
+          GH_TOKEN: ${{ github.token }}
+
+  stylua:
+    name: stylua
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check formatting
+        uses: JohnnyMorganz/stylua-action@479972f01e665acfcba96ada452c36608bdbbb5e  # v4.1.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: v${{ env.STYLUA_VERSION }}
+          args: --check .
+
+  selene:
+    name: selene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install selene
+        run: cargo install selene --locked --version "${SELENE_VERSION}"
+      - name: Lint lua
+        run: selene .
+
+  # The config is only useful if neovim can actually load it. lazy.nvim
+  # bootstraps on first run, so this also proves a clean clone works.
+  load:
+    name: neovim loads the config
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install neovim
+        uses: rhysd/action-setup-vim@6bdd3f21930f4d3603cae241f2addd0df566dad8  # v1.6.2
+        with:
+          neovim: true
+          version: stable
+      - name: Start headless and quit
+        env:
+          XDG_CONFIG_HOME: ${{ github.workspace }}/.xdg
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME"
+          ln -s "$GITHUB_WORKSPACE" "$XDG_CONFIG_HOME/nvim"
+          nvim --headless "+Lazy! sync" +qa
+          # Neovim exits 0 even when the config throws, so the exit status
+          # proves nothing. A startup error only surfaces on stderr.
+          #
+          # mason auto-installs ensure_installed at startup and prints an abort
+          # notice when quitting cancels it. That is teardown noise, not a
+          # config error -- real startup errors are emitted before it, so drop
+          # everything from the notice onward.
+          err=$(nvim --headless -c qa 2>&1 >/dev/null \
+            | sed '/packages are still installing/,$d')
+          if [ -n "$err" ]; then
+            echo "Neovim reported errors while loading the config:"
+            echo "$err"
+            exit 1
+          fi
+          echo "loaded ok"
