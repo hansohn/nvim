@@ -31,7 +31,7 @@ A [LazyVim](https://github.com/LazyVim/LazyVim) configuration tuned for infrastr
 
 ## Prerequisites
 
-[Neovim](https://neovim.io) 0.11.2 or later — LazyVim's health check errors below that — plus `git`, `ripgrep`, `fd`, `fzf`, `curl` and `lazygit`, a C compiler for treesitter, and a [Nerd Font](https://www.nerdfonts.com) for icons. On macOS all of these come from [hansohn/mac-setup](https://github.com/hansohn/mac-setup), which installs Neovim, the Lua toolchain and Hack Nerd Font.
+[Neovim](https://neovim.io) 0.11.2 or later — LazyVim's health check errors below that — plus `git`, `ripgrep`, `fd`, `fzf`, `curl` and `lazygit`, a C compiler for treesitter, and a [Nerd Font](https://www.nerdfonts.com) for icons. `make lint` also needs `selene`, `stylua`, `yamllint`, [`actionlint`](https://github.com/rhysd/actionlint) and [`zizmor`](https://docs.zizmor.sh/). On macOS all of these come from [hansohn/mac-setup](https://github.com/hansohn/mac-setup), which installs Neovim, the Lua toolchain and Hack Nerd Font. It does not install `actionlint` or `zizmor`; run `brew install actionlint zizmor`.
 
 ## Quick Start
 
